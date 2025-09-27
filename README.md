@@ -1,30 +1,94 @@
-# FHEVM React Template
+# DeInsured — Confidential Insurance Demo (fhEVM + FHE)
 
-The FHEVM React Template is an ultra-minimal React project for building and running an FHEVM-enabled dApp.
-It works alongside the [fhevm-hardhat-template](https://github.com/zama-ai/fhevm-hardhat-template)
-and provides a simple development frontend for interacting with the `FHECounter.sol` contract.
+DeInsured is a privacy-preserving insurance demo built for the fhEVM (Fully Homomorphic Encryption Virtual Machine).
+It shows how an insurance-style smart contract can store and process sensitive inputs (risk scores, premiums, claim values) in encrypted form on-chain while preserving correctness and auditability.
 
-This template also illustrates how to run your FHEVM-dApp on both Sepolia as well as a local Hardhat Node (much faster).
+This repository includes:
 
-## Features
+DeInsured.sol — the Solidity smart contract (fhEVM-enabled) that manages confidential insurance policies and claims.
 
-- **@zama-fhe/relayer-sdk**: Fully Homomorphic Encryption for Ethereum Virtual Machine
-- **React**: Modern UI framework for building interactive interfaces
-- **Next.js**: Next-generation frontend build tool
-- **Tailwind**: Utility-first CSS framework for rapid UI development
+useDeInsured.tsx — React hook that wraps contract interactions and state logic.
 
-## Requirements
+DeInsuredDemo.tsx — minimal React/Next UI to interact with the contract.
 
-- You need to have Metamask browser extension installed on your browser.
+Supporting FHE / fhEVM utilities used by the UI to create encrypted inputs and handle decryption flows.
 
-## Local Hardhat Network (to add in MetaMask)
+# Project overview
 
-Follow the step-by-step guide in the [Hardhat + MetaMask](https://docs.metamask.io/wallet/how-to/run-devnet/) documentation to set up your local devnet using Hardhat and MetaMask.
+DeInsured demonstrates a confidential policy workflow:
 
-- Name: Hardhat
-- RPC URL: http://127.0.0.1:8545
-- Chain ID: 31337
-- Currency symbol: ETH
+A user enrolls (creates a policy) by submitting an encrypted risk score and paying a deposit.
+
+The contract computes/stores encrypted premium information (on-chain handles) and emits a PolicyCreated event.
+
+A user may later file a claim by submitting an encrypted claim value. The contract records the encrypted claim and emits a ClaimProcessed event when processed.
+
+Sensitive numeric values (risk score, premium, payout) remain encrypted on-chain; only authorized off-chain parties (or the policy owner with proper decryption flow) can decrypt these values.
+
+This pattern keeps financial or health-related numbers confidential while still using blockchain primitives for integrity and eventing.
+
+
+# How to use the demo UI
+
+1. Connect wallet
+
+Click Connect to MetaMask.
+
+After connecting, the UI shows chain ID, connected account, contract address (if deployed), and FHEVM status.
+
+2. Refresh policy state
+
+Click Refresh Policy State to retrieve:
+
+whether the user has an existing policy,
+
+encrypted premium handle,
+
+encrypted risk score handle,
+
+premium scaling factor,
+
+whether the user has already filed a claim.
+
+3. Enroll (create policy)
+
+Input a Risk Score (0–100) (clear number for local encryption).
+
+Input a Deposit Amount (wei) (this ETH is sent with the transaction).
+
+Click Enroll (Create Policy).
+
+UI will:
+
+create an encrypted input with the risk score (via the fhEVM instance),
+
+call contract enroll(handles[0], proof, { value }),
+
+wait for tx confirmation, then refresh state.
+
+Note: UI displays a message like Enrollment completed... Note: Premium needs /<premiumScalingFactor> off-chain. — the premium stored on-chain may be represented with scaled units (see contract's scaling factor).
+
+4. File Claim
+
+Enter Claim Value (>0) (clear number encrypted by client).
+
+Click File Claim.
+
+UI first checks hasClaimed on-chain, then:
+
+creates encrypted input for the claim value,
+
+calls fileClaim(handles[0], proof),
+
+waits for confirmation and refreshes state.
+
+After claim processed, payout decryption typically occurs off-chain.
+
+5. Messages & status
+
+UI shows live message updates: transaction pending/confirmed/fail states and any error messages.
+
+Buttons are enabled/disabled automatically according to canEnroll, canFileClaim, and canGetState flags.
 
 ## Install
 
@@ -74,61 +138,3 @@ npm run deploy:sepolia
 
 3. Open the Metamask extension to connect to the Sepolia network
 
-## How to fix Hardhat Node + Metamask Errors ?
-
-When using MetaMask as a wallet provider with a development node like Hardhat, you may encounter two common types of errors:
-
-### 1. ⚠️ Nonce Mismatch ❌💥
-
-MetaMask tracks wallet nonces (the number of transactions sent from a wallet). However, if you restart your Hardhat node, the nonce is reset on the dev node, but MetaMask does not update its internal nonce tracking. This discrepancy causes a nonce mismatch error.
-
-### 2. ⚠️ View Function Call Result Mismatch ❌💥
-
-MetaMask caches the results of view function calls. If you restart your Hardhat node, MetaMask may return outdated cached data corresponding to a previous instance of the node, leading to incorrect results.
-
-### ✅ How to Fix Nonce Mismatch:
-
-To fix the nonce mismatch error, simply clear the MetaMask cache:
-
-1. Open the MetaMask browser extension.
-2. Select the Hardhat network.
-3. Go to Settings > Advanced.
-4. Click the "Clear Activity Tab" red button to reset the nonce tracking.
-
-The correct way to do this is also explained [here](https://docs.metamask.io/wallet/how-to/run-devnet/).
-
-### ✅ How to Fix View Function Return Value Mismatch:
-
-To fix the view function result mismatch:
-
-1. Restart the entire browser. MetaMask stores its cache in the extension's memory, which cannot be cleared by simply clearing the browser cache or using MetaMask's built-in cache cleaning options.
-
-By following these steps, you can ensure that MetaMask syncs correctly with your Hardhat node and avoid potential issues related to nonces and cached view function results.
-
-## Project Structure Overview
-
-### Key Files/Folders
-
-- **`<root>/packages/site/fhevm`**: This folder contains the essential hooks needed to interact with FHEVM-enabled smart contracts. It is meant to be easily copied and integrated into any FHEVM + React project.
-
-- **`<root>/packages/site/hooks/useFHECounter.tsx`**: A simple React custom hook that demonstrates how to use the `useFhevm` hook in a basic use case, serving as an example of integration.
-
-### Secondary Files/Folders
-
-- **`<root>/packages/site/hooks/metamask`**: This folder includes hooks designed to manage the MetaMask Wallet provider. These hooks can be easily adapted or replaced to support other wallet providers, following the EIP-6963 standard,
-- Additionally, the project is designed to be flexible, allowing developers to easily replace `ethers.js` with a more React-friendly library of their choice, such as `Wagmi`.
-
-## Documentation
-
-- [Hardhat + MetaMask](https://docs.metamask.io/wallet/how-to/run-devnet/): Set up your local devnet step by step using Hardhat and MetaMask.
-- [FHEVM Documentation](https://docs.zama.ai/protocol/solidity-guides/)
-- [FHEVM Hardhat](https://docs.zama.ai/protocol/solidity-guides/development-guide/hardhat)
-- [@zama-fhe/relayer-sdk Documentation](https://docs.zama.ai/protocol/relayer-sdk-guides/)
-- [Setting up MNEMONIC and INFURA_API_KEY](https://docs.zama.ai/protocol/solidity-guides/getting-started/setup#set-up-the-hardhat-configuration-variables-optional)
-- [React Documentation](https://reactjs.org/)
-- [FHEVM Discord Community](https://discord.com/invite/zama)
-- [GitHub Issues](https://github.com/zama-ai/fhevm-react-template/issues)
-
-## License
-
-This project is licensed under the BSD-3-Clause-Clear License - see the LICENSE file for details.
