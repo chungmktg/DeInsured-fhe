@@ -4,8 +4,8 @@
 import { useFhevm } from "../fhevm/useFhevm";
 import { useInMemoryStorage } from "../hooks/useInMemoryStorage";
 import { useMetaMaskEthersSigner } from "../hooks/metamask/useMetaMaskEthersSigner";
-import { useDeInsured } from "@/hooks/useDeInsured"; // Adjust path
-import { errorNotDeployed } from "./ErrorNotDeployed"; // Assume you have this
+import { useDeInsured } from "@/hooks/useDeInsured";
+import { errorNotDeployed } from "./ErrorNotDeployed";
 import { useState } from "react";
 import { ethers } from "ethers";
 
@@ -177,7 +177,6 @@ export const DeInsuredDemo = () => {
   );
 };
 
-// Reuse printProperty and printBooleanProperty from template
 function printProperty(name: string, value: unknown) {
   let displayValue: string;
 
